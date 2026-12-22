@@ -1,0 +1,36 @@
+name: PermitPulse Daily Orlando Permit Digest
+
+on:
+  # Manual run from the Actions tab (safe: generates files only, sends nothing)
+  workflow_dispatch:
+  # Daily 6:00 AM ET run (11:00 UTC during EST). Uncomment once the email
+  # provider (Resend) API key is added as a repository secret named RESEND_API_KEY.
+  # schedule:
+  #   - cron: "0 11 * * 1-5"
+
+permissions:
+  contents: write
+
+jobs:
+  build-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate digest from City of Orlando open data
+        run: |
+          mkdir -p out
+          python3 generate_digest.py --days 1 --out-dir out
+          cp out/sample-morning-digest.html sample.html
+      - name: Upload digest artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: permitpulse-digest
+          path: out/
+      # Email delivery step (disabled until RESEND_API_KEY is added and Rayan approves sending):
+      # - name: Send digest via Resend
+      #   env:
+      #     RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      #   run: echo "Sending disabled until approved"
